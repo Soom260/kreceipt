@@ -670,10 +670,10 @@ textarea.input { resize: vertical; line-height: 1.5; }
 .cal__day {
   display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px;
   width: 100%; min-height: 46px; padding: 0.35rem 0 0.2rem; border-radius: 14px;
-  font: inherit; font-size: 0.88rem; color: #a5aeb8; background: transparent; border: 2px solid transparent;
+  font: inherit; font-size: 0.88rem; color: var(--muted); background: transparent; border: 2px solid transparent;
   transition: transform .2s var(--spring), background .2s var(--ease);
 }
-.cal__day.is-sun .cal__num { color: #d39a87; }
+.cal__day.is-sun .cal__num { color: #b5563f; }
 .cal__day.has { color: var(--ink); font-weight: 800; background: var(--pink-soft); cursor: pointer; }
 .cal__day.has:active { transform: scale(.9); }
 .cal__day[aria-pressed="true"] { background: var(--pink); color: var(--pink-ink); animation: pop .4s var(--spring); }
