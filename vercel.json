@@ -1,5 +1,0 @@
-{
-  "functions": {
-    "api/settle-insight.js": { "maxDuration": 60 }
-  }
-}

@@ -1,13 +1,13 @@
 // 정산 영수증 화면 (#settle): 보관함의 내 영수증 여러 장을 모아 한 장으로 정산한다.
 // 기간은 이번 주 · 이번 달 · 지난 달 · 직접 고르기. 친구 영수증과 이전 정산 영수증은 더하지 않는다 (같은 돈이 두 번 들어가지 않게).
 // 가게별로 묶어 금액 큰 순으로 담고, 10곳이 넘으면 9곳 + "그 외 N곳" 한 줄.
-// 한마디는 사용자가 직접 쓴다. AI(오픈하사)는 정산 아래 소비 분석 카드에서만 쓴다 (api/settle-insight.js).
+// 한마디는 사용자가 직접 쓴다. 지난 기간 비교는 이 브라우저에서만 계산한다 (서버로 보내지 않음).
 
-import { LIMITS, SETTLE_INSIGHT_URL, INSIGHT_TIMEOUT_MS } from './config.js';
+import { LIMITS } from './config.js';
 import { loadBox, addToBox, getNick, setNick } from './storage.js';
 import { renderReceipt, formatDayKo, formatWon, totalOf } from './receipt.js';
 import { encodeReceipt, linkFor, shareLink } from './share.js';
-import { showLoading, showEmpty, showError, clearState, reportState, confetti } from './states.js';
+import { showEmpty, showError, clearState, reportState, confetti } from './states.js';
 import { checkMessage, checkNick, setFieldError, clearFieldError, showBlockError, charCount } from './validate.js';
 import { saveImage, todayStr } from './maker.js';
 import { setupInstaButtons } from './insta.js';
@@ -176,33 +176,6 @@ function updateCounter() {
   c.classList.toggle('is-over', over > 0);
 }
 
-// ───────── AI 요청 (소비 분석) ─────────
-const AI_WHY = {
-  limit: 'AI 서버 사용량이 잠깐 찼어요 (1분에 10번까지).',
-  timeout: `AI 서버가 ${INSIGHT_TIMEOUT_MS / 1000}초 안에 답하지 않았어요.`,
-  offline: '휴대전화(컴퓨터)가 인터넷에 연결되어 있지 않아요.',
-  server: 'AI 서버에서 답을 받지 못했어요.',
-};
-
-// 우리 서버(Vercel 함수)에 POST. 실패하면 kind(limit·timeout·offline·server·abort)를 붙여 던진다
-async function postAI(url, body, timeoutMs, signal) {
-  let timedOut = false;
-  const ctrl = new AbortController();
-  const timer = setTimeout(() => { timedOut = true; ctrl.abort(); }, timeoutMs);
-  signal.addEventListener('abort', () => ctrl.abort());
-  try {
-    const res = await fetch(url, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: ctrl.signal });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data || !data.ok) throw Object.assign(new Error((data && data.code) || 'HTTP ' + res.status), { kind: data && data.code === 'limit' ? 'limit' : 'server' });
-    return data;
-  } catch (e) {
-    if (!e.kind) e.kind = signal.aborted ? 'abort' : timedOut ? 'timeout' : navigator.onLine === false ? 'offline' : 'server';
-    throw e;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
 // ───────── 정산 영수증 만들기 ─────────
 function make() {
   const s = updateSummary();
@@ -260,14 +233,11 @@ function showResult(celebrate) {
   reportState('정산 영수증', 'ok');
   if (celebrate) setTimeout(() => confetti(), 900);
   warmInstaImages(r);
-  resetInsight();
+  renderCompare();
 }
 
-// ───────── 소비 분석 (정산 영수증 아래 카드) ─────────
-// 지난 기간 비교는 이 브라우저에서 바로 계산하고, 분류·코멘트는 AI 버튼을 누를 때만 묻는다.
-// 비율·합계는 AI 가 아니라 여기서 계산한다 (AI 는 가게 → 분류 이름표만 붙인다).
+// ───────── 지난 기간과 비교 (정산 영수증 아래) ─────────
 const PREV_LABEL = { week: '지난 주 같은 기간', month: '지난 달 같은 기간', last: '그 전 달' };
-let insightCtrl = null;
 
 // 비교할 지난 기간 [시작, 끝] (직접 고르기는 비교하지 않음)
 function prevBounds(kind) {
@@ -294,8 +264,8 @@ function prevSummary(kind) {
 
 function renderCompare() {
   const p = made.prev;
-  const el = $('insight-compare');
-  el.hidden = !p;
+  const el = $('compare-text');
+  $('compare').hidden = !p; // 직접 고르기는 비교할 지난 기간이 없다
   if (!p) return;
   const short = (d) => `${Number(d.slice(5, 7))}.${Number(d.slice(8))}`; // "2026-10-01" → "10.1"
   const when = `${PREV_LABEL[made.kind]}(${short(p.from)}~${short(p.to)})`;
@@ -305,83 +275,6 @@ function renderCompare() {
   el.textContent = diff === 0
     ? `${when}과 똑같이 ${formatWon(p.total)}원 썼어요.`
     : `${when}보다 ${formatWon(Math.abs(diff))}원 ${diff > 0 ? '더' : '덜'} 썼어요 (${diff > 0 ? '+' : '−'}${pct}%).`;
-}
-
-function resetInsight() {
-  if (insightCtrl) insightCtrl.abort();
-  insightCtrl = null;
-  clearState($('insight-state'));
-  $('insight-bars').hidden = true;
-  $('insight-bars').replaceChildren();
-  $('insight-comment').hidden = true;
-  $('insight-ai').hidden = false;
-  $('insight-ai').disabled = false;
-  renderCompare();
-}
-
-// 가게 → 분류 이름표로 분류별 합계를 만든다 (이름표가 없는 가게는 기타)
-function byCategory(groups, map) {
-  const cats = new Map();
-  groups.forEach((g) => {
-    const c = (map && map[g.name]) || '기타';
-    const x = cats.get(c) || { cat: c, amount: 0, shops: [] };
-    x.amount += g.amount;
-    x.shops.push(g.name);
-    cats.set(c, x);
-  });
-  const total = groups.reduce((s, g) => s + g.amount, 0);
-  return [...cats.values()].sort((a, b) => b.amount - a.amount).map((x) => ({ ...x, share: (x.amount / total) * 100 }));
-}
-
-function renderBars(cats) {
-  const ul = $('insight-bars');
-  ul.replaceChildren(...cats.map((c) => {
-    const li = document.createElement('li');
-    li.className = 'insight-bar';
-    const pct = c.share < 1 ? '1% 미만' : `${Math.round(c.share)}%`;
-    li.innerHTML = '<span class="insight-bar__head"><b></b><span class="insight-bar__val"></span></span><span class="insight-bar__track" aria-hidden="true"><i></i></span><small></small>';
-    li.querySelector('b').textContent = c.cat;
-    li.querySelector('.insight-bar__val').textContent = `${pct} · ${formatWon(c.amount)}원`;
-    li.querySelector('i').style.width = `${Math.max(c.share, 1.5)}%`;
-    li.querySelector('small').textContent = c.shops.join(', ');
-    return li;
-  }));
-  ul.hidden = false;
-}
-
-async function analyze() {
-  if (!made) return;
-  resetInsight();
-  const my = (insightCtrl = new AbortController());
-  $('insight-ai').disabled = true;
-  showLoading($('insight-state'), { where: '소비 분석', text: 'AI가 가게를 나누고 분석하는 중… (20초쯤 걸릴 수 있어요)' });
-  const p = made.prev;
-  const body = {
-    period: RANGE_KO[made.kind],
-    shops: made.sum.groups.slice(0, 40).map((g) => [Array.from(g.name).slice(0, LIMITS.nameMax).join(''), g.amount, g.visits]),
-    prev: p && p.total ? { label: p.label, total: p.total } : null,
-  };
-  try {
-    const data = await postAI(SETTLE_INSIGHT_URL, body, INSIGHT_TIMEOUT_MS, my.signal);
-    if (my !== insightCtrl) return;
-    clearState($('insight-state'), '소비 분석');
-    $('insight-ai').hidden = true;
-    renderBars(byCategory(made.sum.groups, data.map));
-    const cm = $('insight-comment');
-    cm.textContent = data.comment || '';
-    cm.hidden = !data.comment;
-  } catch (e) {
-    if (e.kind === 'abort' || my !== insightCtrl) return;
-    $('insight-ai').disabled = false;
-    showError($('insight-state'), {
-      where: '소비 분석',
-      what: '분석하지 못했어요.',
-      why: AI_WHY[e.kind] || AI_WHY.server,
-      todo: e.kind === 'limit' ? '1분쯤 뒤에 다시 눌러 주세요. 정산 영수증은 그대로 쓸 수 있어요.' : '다시 눌러 주세요. 정산 영수증은 그대로 쓸 수 있어요.',
-      retryLabel: '다시 분석하기',
-      onRetry: analyze,
-    });
-  }
 }
 
 function backToForm() {
@@ -409,7 +302,6 @@ export function setupSettle() {
   $('settle-note').addEventListener('input', () => { updateCounter(); clearFieldError($('settle-note')); });
   $('settle-make').addEventListener('click', make);
   $('settle-again').addEventListener('click', backToForm);
-  $('insight-ai').addEventListener('click', analyze);
   $('settle-link').addEventListener('click', async () => {
     if (!made) return;
     const url = linkFor(made.code);

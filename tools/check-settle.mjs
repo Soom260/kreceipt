@@ -1,6 +1,5 @@
-// 정산 영수증 자동 점검: 기간별 합계, 친구·정산 영수증 빼기, AI 추천(가짜 응답) 성공·한도 초과, "그 외 N곳", 링크 열기, 360px 넘침.
+// 정산 영수증 자동 점검: 기간별 합계, 친구·정산 영수증 빼기, 지난 기간 비교, AI 요청 없음, "그 외 N곳", 링크 열기, 360px 넘침.
 // 쓰는 법: 저장소 폴더에서 `node tools/serve.mjs` 를 켠 뒤, tools 폴더에서 `node check-settle.mjs`
-// AI 서버(api/settle-insight)는 실제로 부르지 않고 가짜 응답으로 바꿔 끼운다 (하루 사용량 아끼기).
 import { chromium } from 'playwright';
 
 const BASE = process.env.BASE || 'http://127.0.0.1:8765/';
@@ -11,15 +10,9 @@ const results = [];
 const record = (name, ok, detail = '') => { results.push(ok); console.log(ok ? '✔' : '✘', name, detail ? '— ' + detail : ''); };
 p.on('pageerror', (e) => record('페이지 오류 없음', false, e.message));
 
-// 소비 분석: AI 는 가게 → 분류 이름표와 코멘트만 준다 (비율은 화면이 계산)
-let insightMode = 'ok';
-let insightBody = null;
-await p.route('**/api/settle-insight', async (route) => {
-  if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204 });
-  insightBody = JSON.parse(route.request().postData() || 'null');
-  if (insightMode === 'limit') return route.fulfill({ status: 429, contentType: 'application/json', body: JSON.stringify({ ok: false, code: 'limit' }) });
-  return route.fulfill({ status: 200, contentType: 'application/json', body: JSON.stringify({ ok: true, map: { '빵집 모닝': '간식·디저트', 편의점: '편의점·마트', 지하철: '교통' }, comment: '간식·디저트가 73%로 가장 커요.' }) });
-});
+// 오픈하사 AI 를 뺐으므로 AI 주소로 나가는 요청이 하나도 없어야 한다
+const aiCalls = [];
+p.on('request', (r) => { if (/settle-insight|settle-note|hasa\.re\.kr/.test(r.url())) aiCalls.push(r.url()); });
 
 const pad = (n) => String(n).padStart(2, '0');
 const t = new Date();
@@ -75,20 +68,10 @@ record('한마디·이름이 영수증에', /비 오는 날엔 빵/.test(await t
 const over = await p.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
 record('360px 가로 넘침 없음 (결과)', over <= 0, `${over}px`);
 
-// 소비 분석 카드
-const cmp = await text('#insight-compare');
+// 지난 기간과 비교
+const cmp = await text('#compare-text');
 record('지난 달 같은 기간과 비교 (바로 계산)', /지난 달 같은 기간/.test(cmp) && /(더|덜) 썼어요|비교할 수 없어요|똑같이/.test(cmp), cmp);
-insightMode = 'limit';
-await p.click('#insight-ai');
-await p.waitForSelector('#insight-state .state--error');
-record('분석 한도 초과: 안내 + 다시 버튼', /1분에 10번/.test(await text('#insight-state')) && (await p.isEnabled('#insight-ai')));
-insightMode = 'ok';
-await p.click('#insight-ai');
-await p.waitForSelector('#insight-bars:not([hidden]) .insight-bar');
-const bars = await p.$$eval('#insight-bars .insight-bar', (r) => r.map((x) => `${x.querySelector('b').textContent} ${x.querySelector('.insight-bar__val').textContent}`));
-record('분류별 막대: 금액 큰 순, 비율은 화면이 계산', bars.length === 3 && bars[0] === '간식·디저트 73% · 11,300원' && bars[2] === '교통 9% · 1,450원', bars.join(' | '));
-record('AI 코멘트 표시', /73%/.test(await text('#insight-comment')));
-record('분석에 보낸 내용: 가게·금액·횟수만 (이름 없음)', insightBody && insightBody.shops.length === 3 && insightBody.shops[0][0] === '빵집 모닝' && !JSON.stringify(insightBody).includes('숨'), JSON.stringify(insightBody));
+record('AI 분석 버튼 없음', (await p.$('#insight-ai')) === null);
 await p.waitForTimeout(1200);
 await p.screenshot({ path: 'out/settle-result.png', fullPage: true });
 
@@ -109,8 +92,8 @@ const pickCount = await p.$$eval('#pick-list .pick-item', (r) => r.length);
 record('직접 고르기 목록: 내 영수증 3장 (친구·정산 빼고)', pickCount === 3, String(pickCount));
 await p.click('#settle-make');
 record('하나도 안 고르고 만들면 안내', /하나 이상 골라/.test(await text('#settle-error')));
-await p.check('#pick-list .pick-item:nth-child(1) input');
-await p.check('#pick-list .pick-item:nth-child(3) input');
+await p.check('#pick-list .pick-item:has-text("편의점") input'); // 순서가 아니라 내용으로 고른다 (매월 1일에는 순서가 바뀜)
+await p.check('#pick-list .pick-item:has-text("책방") input');
 note = await text('#range-note');
 record('고른 2장: 25,500원', /영수증 2장/.test(note) && /25,500원/.test(note), note);
 await p.screenshot({ path: 'out/settle-form.png', fullPage: true });
@@ -118,6 +101,7 @@ await p.screenshot({ path: 'out/settle-form.png', fullPage: true });
 // 고른 영수증으로 만들기
 await p.click('#settle-make');
 await p.waitForSelector('#settle-receipt .receipt');
+record('직접 고르기는 지난 기간 비교를 숨김', await p.isHidden('#compare'));
 record('고른 영수증으로 정산 만들기', /25,500/.test(await p.getAttribute('#settle-receipt .receipt__total span:last-child', 'data-final')));
 
 // 링크로 연 정산 영수증
@@ -143,6 +127,7 @@ await seed([]);
 await p.goto(BASE + '#settle');
 record('보관함이 비면 안내와 만들기 버튼', /정산할 내 영수증이 아직 없어요/.test(await text('#settle-state')));
 
+record('AI 주소로 나간 요청 없음', aiCalls.length === 0, aiCalls.join(' '));
 await browser.close();
 const okN = results.filter(Boolean).length;
 console.log(`\n${okN}/${results.length} 통과`);
