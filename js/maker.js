@@ -444,7 +444,7 @@ async function loadWeather(getPlace, source) {
     // 날씨는 영수증(결제) 날짜 기준: 오늘이면 지금 기온, 지난 날짜면 그날 관측 기록 (2026-12-01 사용자 결정)
     const date = draft.date;
     const w = await fetchWeather(date, place);
-    if (date !== draft.date) return; // 기다리는 사이 영수증 날짜가 바뀌었으면 옛 날씨를 넣지 않는다
+    if (date !== draft.date) { clearState(state, '날씨'); return; } // 기다리는 사이 영수증 날짜가 바뀌었으면 옛 날씨를 넣지 않는다
     if (!w) {
       showEmpty(state, {
         where: '날씨',
