@@ -91,7 +91,7 @@
 index.html   화면 전체        css/     모양
 js/          기능 코드        api/     Vercel 함수 (노래 검색)
 worker/      Cloudflare 서버  tools/   자동 점검
-assets/      샘플·인식 데이터  docs/    출처 메모·작업 기록
+assets/      샘플·인식 데이터  docs/    데이터 출처 메모
 ```
 
 ## 7. 검증 기록
