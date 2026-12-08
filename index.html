@@ -22,34 +22,34 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gothic+A1:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <!-- 본문 글꼴 Pretendard 1.3.9 (SIL OFL) -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
-<link rel="stylesheet" href="css/style.css?v=202612010333">
+<link rel="stylesheet" href="css/style.css?v=202612090027">
 <!-- 링크 압축 라이브러리 (버전 고정 + 무결성 확인) -->
 <script src="https://cdn.jsdelivr.net/npm/lz-string@1.5.0/libs/lz-string.min.js" integrity="sha384-0d+Gr7vM4Drod8E3hXKgciWJSWbjD/opKLLygI9ktiWbuvlDwQLzU46wJ9s5gsp7" crossorigin="anonymous"></script>
 <!-- 새로 올릴 때마다 v= 값을 바꾸면 휴대전화가 옛 파일 대신 새 파일을 받는다 (tools/bump-version.mjs) -->
 <script type="importmap">
 { "imports": {
-  "./js/app.js": "./js/app.js?v=202612010333",
-  "./js/box.js": "./js/box.js?v=202612010333",
-  "./js/config.js": "./js/config.js?v=202612010333",
-  "./js/image.js": "./js/image.js?v=202612010333",
-  "./js/maker.js": "./js/maker.js?v=202612010333",
-  "./js/music.js": "./js/music.js?v=202612010333",
-  "./js/ocr.js": "./js/ocr.js?v=202612010333",
-  "./js/parse.js": "./js/parse.js?v=202612010333",
-  "./js/receipt.js": "./js/receipt.js?v=202612010333",
-  "./js/share.js": "./js/share.js?v=202612010333",
-  "./js/states.js": "./js/states.js?v=202612010333",
-  "./js/storage.js": "./js/storage.js?v=202612010333",
-  "./js/validate.js": "./js/validate.js?v=202612010333",
-  "./js/viewer.js": "./js/viewer.js?v=202612010333",
-  "./js/weather.js": "./js/weather.js?v=202612010333",
-  "./js/places.js": "./js/places.js?v=202612010333",
-  "./js/reactions.js": "./js/reactions.js?v=202612010333",
-  "./js/settle.js": "./js/settle.js?v=202612010333",
-  "./js/insta.js": "./js/insta.js?v=202612010333"
+  "./js/app.js": "./js/app.js?v=202612090027",
+  "./js/box.js": "./js/box.js?v=202612090027",
+  "./js/config.js": "./js/config.js?v=202612090027",
+  "./js/image.js": "./js/image.js?v=202612090027",
+  "./js/maker.js": "./js/maker.js?v=202612090027",
+  "./js/music.js": "./js/music.js?v=202612090027",
+  "./js/ocr.js": "./js/ocr.js?v=202612090027",
+  "./js/parse.js": "./js/parse.js?v=202612090027",
+  "./js/receipt.js": "./js/receipt.js?v=202612090027",
+  "./js/share.js": "./js/share.js?v=202612090027",
+  "./js/states.js": "./js/states.js?v=202612090027",
+  "./js/storage.js": "./js/storage.js?v=202612090027",
+  "./js/validate.js": "./js/validate.js?v=202612090027",
+  "./js/viewer.js": "./js/viewer.js?v=202612090027",
+  "./js/weather.js": "./js/weather.js?v=202612090027",
+  "./js/places.js": "./js/places.js?v=202612090027",
+  "./js/reactions.js": "./js/reactions.js?v=202612090027",
+  "./js/settle.js": "./js/settle.js?v=202612090027",
+  "./js/insta.js": "./js/insta.js?v=202612090027"
 } }
 </script>
-<script type="module" src="./js/app.js?v=202612010333"></script>
+<script type="module" src="./js/app.js?v=202612090027"></script>
 </head>
 <body>
 
@@ -88,14 +88,23 @@
           <i class="mini-receipt__bc"></i>
         </div>
       </div>
+      <p class="home-tagline">결제내역으로 하루를 남기는 영수증</p>
       <h1 id="home-title" tabindex="-1">오늘 쓴 것 몇 개로<br>하루를 나눠요</h1>
       <p class="lead">결제내역 캡처를 올리면 가게 이름과 금액을 읽어 와요. 몇 개를 고르고 한마디와 노래를 붙이면 영수증 한 장. 링크로 친구에게 보내 보세요.</p>
     </div>
     <div class="stack-btns">
-      <button type="button" class="btn btn--primary btn--block" data-sample="1">샘플 캡처로 해보기</button>
-      <a class="btn btn--block" href="#make-1">내 캡처로 만들기</a>
+      <a class="btn btn--primary btn--block" href="#make-1" aria-describedby="home-private">캡처 한 장으로 만들기</a>
+      <button type="button" class="btn btn--block" data-sample="1">샘플 캡처로 해보기</button>
       <button type="button" class="btn btn--text" data-manual>캡처 없이 직접 입력하기</button>
     </div>
+    <p class="home-private" id="home-private">캡처는 서버로 보내지 않아요. 이 기기 안에서 가게 이름·금액·시간만 읽어요.</p>
+
+    <!-- B: 완성된 영수증 예시 (사용자 피드백 B). 가상 데이터를 app.js 가 실제 영수증 모양으로 그린다 -->
+    <section class="home-example" aria-labelledby="home-example-title">
+      <h2 class="home-example__title" id="home-example-title">완성하면 이렇게 나와요</h2>
+      <div class="receipt-stage" id="home-example"></div>
+      <p class="hint home-example__note">가상 데이터로 만든 예시예요. 노래를 고르면 영수증 아래에 곡과 미리듣기도 붙어요.</p>
+    </section>
     <ol class="feature-list" aria-label="만드는 순서">
       <li><span class="feature-list__icon" aria-hidden="true">1</span><span><b>캡처 한 장이면 충분해요</b><small>가게 이름·금액·시간만 읽고, 캡처는 어디에도 올리지 않아요</small></span></li>
       <li><span class="feature-list__icon" aria-hidden="true">2</span><span><b>보여 줄 것만 골라요</b><small>잔액이나 계좌는 영수증에 들어가지 않아요</small></span></li>
@@ -258,15 +267,16 @@
     </section>
 
     <div class="share">
+      <p class="note share-scope">링크를 받은 사람은 누구나 이 영수증의 가게 이름·금액·합계를 볼 수 있어요. 잔액과 계좌는 담기지 않아요.</p>
       <div class="stack-btns">
         <button type="button" class="btn btn--primary btn--block" id="share-link">링크 보내기</button>
         <div class="insta-row">
           <button type="button" class="btn btn--insta" id="share-story">인스타 스토리로 보내기</button>
           <button type="button" class="btn btn--insta" id="copy-sticker">스티커로 복사</button>
         </div>
+        <p class="hint insta-hint">스티커로 복사: 배경이 투명한 영수증 이미지가 복사돼요. 인스타 스토리나 메신저에 붙여 넣으면 스티커처럼 붙어요.</p>
         <button type="button" class="btn btn--block" id="save-image">이미지로 저장</button>
       </div>
-      <p class="note">이 링크를 받은 사람은 누구나 이 영수증을 볼 수 있어요.</p>
       <p class="status-line" id="share-status" role="status" aria-live="polite"></p>
       <div class="manual-copy" id="manual-copy" hidden>
         <label for="manual-link" class="label">아래 주소를 길게 눌러 복사해 주세요</label>
@@ -313,6 +323,7 @@
           <button type="button" class="btn btn--insta" id="read-story">인스타 스토리로 보내기</button>
           <button type="button" class="btn btn--insta" id="read-sticker">스티커로 복사</button>
         </div>
+        <p class="hint insta-hint">스티커로 복사: 배경이 투명한 영수증 이미지가 복사돼요. 인스타 스토리나 메신저에 붙여 넣으면 스티커처럼 붙어요.</p>
         <button type="button" class="btn btn--block" id="read-image">이미지로 저장</button>
         <a class="btn btn--text" href="#make-1">나도 영수증 만들기</a>
       </div>
@@ -323,7 +334,7 @@
   <!-- ───────── 보관함 ───────── -->
   <section class="view" id="view-box" data-view="box" hidden aria-labelledby="box-title">
     <h1 id="box-title" tabindex="-1">보관함</h1>
-    <p class="lead">이 브라우저에만 보관돼요. 브라우저 데이터를 지우면 사라지니 가끔 파일로 내보내 두세요.</p>
+    <p class="lead">이 브라우저에만 저장돼요. 옮기려면 내보내기를 써 주세요. 브라우저 데이터를 지우면 사라지니 가끔 파일로 내보내 두세요.</p>
 
     <!-- 정산 영수증: 모인 영수증을 한 장으로 -->
     <div class="settle-cta">
@@ -419,15 +430,16 @@
         <p class="compare-text" id="compare-text"></p>
       </section>
 
+      <p class="note share-scope">링크를 받은 사람은 누구나 이 정산 영수증의 가게 이름·금액·합계를 볼 수 있어요. 잔액과 계좌는 담기지 않아요.</p>
       <div class="stack-btns">
         <button type="button" class="btn btn--primary btn--block" id="settle-link">링크 보내기</button>
         <div class="insta-row">
           <button type="button" class="btn btn--insta" id="settle-story">인스타 스토리로 보내기</button>
           <button type="button" class="btn btn--insta" id="settle-sticker">스티커로 복사</button>
         </div>
+        <p class="hint insta-hint">스티커로 복사: 배경이 투명한 영수증 이미지가 복사돼요. 인스타 스토리나 메신저에 붙여 넣으면 스티커처럼 붙어요.</p>
         <button type="button" class="btn btn--block" id="settle-image">이미지로 저장</button>
       </div>
-      <p class="note">이 링크를 받은 사람은 누구나 이 정산 영수증을 볼 수 있어요.</p>
       <p class="status-line" id="settle-share-status" role="status" aria-live="polite"></p>
       <div class="manual-copy" id="settle-manual" hidden>
         <label for="settle-manual-link" class="label">아래 주소를 길게 눌러 복사해 주세요</label>

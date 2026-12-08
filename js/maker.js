@@ -543,7 +543,7 @@ function renderStep4() {
   const st = $('my-save-status');
   st.classList.toggle('is-error', draft.saveResult === 'error');
   st.textContent = {
-    added: '보관함에 저장했어요.',
+    added: '보관함에 저장했어요. 이 브라우저에만 저장돼요. 옮기려면 내보내기를 써 주세요.',
     exists: '보관함에 이미 있는 영수증이에요.',
     error: '이 브라우저에서는 보관할 수 없어요. 링크를 보내거나 이미지로 저장해 두세요.',
   }[draft.saveResult] || '';

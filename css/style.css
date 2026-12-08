@@ -198,6 +198,14 @@ main { max-width: 560px; margin: 0 auto; padding: 0.25rem 16px 2.5rem; }
 .hero { padding: 0.5rem 0 0; }
 .hero h1 { font-size: 2.1rem; line-height: 1.28; letter-spacing: -0.04em; margin-top: 0.4rem; }
 .hero .lead { max-width: 30em; }
+/* 사용자 피드백 반영 (2026-12-09): 홈 소개 한 줄, 캡처를 서버로 보내지 않는다는 문구, 완성 예시 */
+.home-tagline { margin: 0.2rem 0 0; font-weight: 700; color: var(--pink-ink); }
+.home-private { margin: -0.3rem 0 0; font-size: 0.9rem; font-weight: 600; color: var(--sub); text-align: center; }
+.home-example { margin-top: 1.8rem; border-top: var(--perf); padding-top: 1.2rem; }
+.home-example__title { font-size: 1.1rem; margin: 0; font-weight: 800; }
+.home-example__note { text-align: center; }
+.share-scope { margin: 0.6rem 0 0; font-weight: 600; color: var(--sub); }
+.insta-hint { margin: -0.2rem 0 0; }
 /* 홈 첫 장면: 연분홍 판 위 출력구에서 영수증이 인쇄돼 나온다 (화면에서 유일하게 힘을 준 곳) */
 .hero-art { position: relative; height: 250px; margin: 0.5rem 0 1.2rem; border-radius: 24px; overflow: hidden; background: var(--pink); }
 .hero-art__slot {

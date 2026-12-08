@@ -163,7 +163,7 @@ export function setupViewer() {
     }
     st.classList.remove('is-error');
     const name = fromInp.value.trim();
-    st.textContent = res === 'added' ? `${name ? `${name}님의 영수증으로 ` : ''}보관함에 넣었어요. 위쪽 "보관함"에서 다시 볼 수 있어요.` : '이미 보관함에 있어요.';
+    st.textContent = res === 'added' ? `${name ? `${name}님의 영수증으로 ` : ''}보관함에 넣었어요. 이 브라우저에만 저장돼요. 옮기려면 내보내기를 써 주세요. 위쪽 "보관함"에서 다시 볼 수 있어요.` : '이미 보관함에 있어요.';
     if (name) $('read-title').textContent = `${name}님이 보낸 ${current.data.p ? '정산 영수증' : '영수증'}`;
     if (res === 'added') confetti(30);
     setKeepButton(findInBox(current.code));

@@ -8,6 +8,7 @@ import { setupBox, renderBox } from './box.js';
 import { setupSettle, enterSettle } from './settle.js';
 import { stopPreview } from './music.js';
 import { copyText } from './share.js';
+import { renderReceipt } from './receipt.js';
 import { reportState, watchStatusLines } from './states.js';
 
 const $ = (id) => document.getElementById(id);
@@ -79,7 +80,15 @@ function setupKakao() {
   });
 }
 
+// 홈의 완성 예시 (사용자 피드백 B: 만들기 전에 결과를 보여 주기). 가상 데이터
+const EXAMPLE = {
+  v: 1, d: '2026-10-10', n: '숨', f: 'good', w: { c: 'sun', t: 21, k: 'x' },
+  i: [['동네커피 연남점', 4500], ['김밥한줄 연남점', 3500], ['책방 오후', 16000]],
+  m: '오늘도 잘 썼다',
+};
+
 function setup() {
+  $('home-example').replaceChildren(renderReceipt(EXAMPLE, { animate: false }));
   setupMaker();
   setupViewer();
   setupBox();
